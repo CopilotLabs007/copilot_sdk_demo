@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HR Copilot: Manual vs SDK</title>
+    <style>
+      :root {
+        --bg: #f4f1ea;
+        --ink: #1e1b18;
+        --muted: #635d56;
+        --line: rgba(58, 47, 33, 0.14);
+        --panel: rgba(255, 251, 245, 0.9);
+        --accent: #0f766e;
+        --accent-soft: rgba(15, 118, 110, 0.12);
+        --manual: #8a3b12;
+        --manual-soft: rgba(138, 59, 18, 0.12);
+        --sdk: #1d4ed8;
+        --sdk-soft: rgba(29, 78, 216, 0.12);
+        --shadow: 0 18px 40px rgba(67, 49, 19, 0.1);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Avenir Next", "Trebuchet MS", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(138, 59, 18, 0.14), transparent 26%),
+          radial-gradient(circle at bottom right, rgba(29, 78, 216, 0.16), transparent 32%),
+          linear-gradient(180deg, #fbf7f0 0%, var(--bg) 100%);
+      }
+
+      .page {
+        width: min(1240px, calc(100% - 32px));
+        margin: 24px auto 40px;
+        display: grid;
+        gap: 18px;
+      }
+
+      .hero, .section, .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(12px);
+      }
+
+      .hero {
+        padding: 30px;
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 24px;
+      }
+
+      .kicker {
+        display: inline-block;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1, h2, h3, p { margin: 0; }
+
+      h1 {
+        margin-top: 14px;
+        font-size: clamp(34px, 5vw, 58px);
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+      }
+
+      .hero p {
+        margin-top: 16px;
+        color: var(--muted);
+        line-height: 1.55;
+        max-width: 62ch;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .metric {
+        padding: 18px;
+        border-radius: 18px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .metric strong {
+        display: block;
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+
+      .metric span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .section {
+        padding: 20px;
+      }
+
+      .question-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      button {
+        appearance: none;
+        border: none;
+        cursor: pointer;
+        font: inherit;
+      }
+
+      .question-chip {
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .compare-grid {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        padding: 20px;
+      }
+
+      .card.manual { border-top: 4px solid var(--manual); }
+      .card.sdk { border-top: 4px solid var(--sdk); }
+
+      .badge {
+        display: inline-block;
+        padding: 7px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .manual .badge { background: var(--manual-soft); color: var(--manual); }
+      .sdk .badge { background: var(--sdk-soft); color: var(--sdk); }
+
+      .flow {
+        margin-top: 16px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .step {
+        padding: 14px;
+        border-radius: 16px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .step label {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .answer {
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 18px;
+        background: #fff;
+        border: 1px solid var(--line);
+        line-height: 1.55;
+      }
+
+      .delta-grid {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .delta {
+        padding: 16px;
+        border-radius: 18px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .delta h3 {
+        margin-bottom: 8px;
+        font-size: 16px;
+      }
+
+      .delta p, .delta li {
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .delta ul {
+        margin: 10px 0 0;
+        padding-left: 18px;
+      }
+
+      .callout {
+        margin-top: 18px;
+        padding: 16px 18px;
+        border-radius: 18px;
+        background: rgba(15, 118, 110, 0.08);
+        border: 1px solid rgba(15, 118, 110, 0.16);
+        color: var(--accent);
+      }
+
+      .chat-layout {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 18px;
+      }
+
+      .chat-shell,
+      .chat-inspector {
+        padding: 18px;
+        border-radius: 20px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .chat-log {
+        height: 360px;
+        overflow: auto;
+        display: grid;
+        gap: 12px;
+        padding-right: 4px;
+      }
+
+      .bubble {
+        max-width: 88%;
+        padding: 14px 16px;
+        border-radius: 18px;
+        line-height: 1.5;
+      }
+
+      .bubble.user {
+        margin-left: auto;
+        background: var(--sdk-soft);
+        color: var(--ink);
+      }
+
+      .bubble.bot {
+        background: #f8f4ee;
+        border: 1px solid var(--line);
+      }
+
+      .bubble small {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .chat-controls {
+        margin-top: 14px;
+        display: grid;
+        gap: 12px;
+      }
+
+      .chat-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+      }
+
+      .chat-input {
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        font: inherit;
+        background: #fff;
+      }
+
+      .chat-send {
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: var(--sdk);
+        color: #fff;
+      }
+
+      .prompt-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .prompt-chip {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .inspector-grid {
+        display: grid;
+        gap: 10px;
+      }
+
+      .inspector-item {
+        padding: 14px;
+        border-radius: 16px;
+        background: #f8f4ee;
+        border: 1px solid var(--line);
+      }
+
+      .inspector-item label {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      code {
+        padding: 2px 6px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.05);
+      }
+
+      @media (max-width: 980px) {
+        .hero,
+        .compare-grid,
+        .delta-grid,
+        .chat-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <section class="hero">
+        <div>
+          <span class="kicker">Audience Comparison</span>
+          <h1>How Copilot SDK Makes HR Copilot Simpler</h1>
+          <p>
+            Both versions answer the same HR questions using the same mock employee data. The real difference is where
+            orchestration lives: in your code for the manual version, or in the SDK session for the Copilot SDK version.
+          </p>
+        </div>
+        <div class="metrics">
+          <div class="metric"><strong>Same</strong><span>HR data, policies, benefits, holidays, and employee profile</span></div>
+          <div class="metric"><strong>Less</strong><span>manual intent-routing logic in the SDK version</span></div>
+          <div class="metric"><strong>Better</strong><span>support for phrasing variations and multi-part questions</span></div>
+          <div class="metric"><strong>Clearer</strong><span>separation between tools and orchestration</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Pick an Employee Question</h2>
+        <p style="margin-top: 8px; color: var(--muted);">The same question is shown through both implementation styles.</p>
+        <div class="question-row" id="questionRow" style="margin-top: 14px"></div>
+
+        <div class="compare-grid">
+          <div class="card manual">
+            <span class="badge">Without SDK</span>
+            <div class="flow">
+              <div class="step"><label>Utterance</label><div id="manualUtterance"></div></div>
+              <div class="step"><label>Intent Detection</label><div id="manualIntent"></div></div>
+              <div class="step"><label>Tool Selection</label><div id="manualTool"></div></div>
+              <div class="step"><label>Engineering Work</label><div id="manualWork"></div></div>
+            </div>
+            <div class="answer" id="manualAnswer"></div>
+          </div>
+
+          <div class="card sdk">
+            <span class="badge">With Copilot SDK</span>
+            <div class="flow">
+              <div class="step"><label>Utterance</label><div id="sdkUtterance"></div></div>
+              <div class="step"><label>Intent Handling</label><div id="sdkIntent"></div></div>
+              <div class="step"><label>Tool Selection</label><div id="sdkTool"></div></div>
+              <div class="step"><label>Engineering Work</label><div id="sdkWork"></div></div>
+            </div>
+            <div class="answer" id="sdkAnswer"></div>
+          </div>
+        </div>
+
+        <div class="callout" id="callout"></div>
+      </section>
+
+      <section class="section">
+        <h2>What Actually Changes</h2>
+        <div class="delta-grid">
+          <div class="delta">
+            <h3>Manual Version</h3>
+            <ul>
+              <li>Reads the utterance and inspects text directly</li>
+              <li>Infers intent with keyword checks</li>
+              <li>Selects tools with explicit `if` logic</li>
+              <li>Builds the final answer manually</li>
+            </ul>
+          </div>
+          <div class="delta">
+            <h3>SDK Version</h3>
+            <ul>
+              <li>Registers HR tools once</li>
+              <li>Creates a Copilot session</li>
+              <li>Sends the employee utterance in natural language</li>
+              <li>Lets the model infer intent and orchestrate tools</li>
+            </ul>
+          </div>
+          <div class="delta">
+            <h3>What Stays The Same</h3>
+            <ul>
+              <li>Employee data</li>
+              <li>HR policies</li>
+              <li>Benefits and holidays</li>
+              <li>Business workflows and tool outputs</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Interactive Chatbot</h2>
+        <p style="margin-top: 8px; color: var(--muted);">
+          Type an HR question to simulate the SDK demo live on stage. This keeps the same mock HR data while showing
+          the audience how the SDK-style experience feels more conversational.
+        </p>
+
+        <div class="chat-layout">
+          <div class="chat-shell">
+            <div class="chat-log" id="chatLog"></div>
+
+            <div class="chat-controls">
+              <div class="prompt-row" id="promptRow"></div>
+
+              <form class="chat-form" id="chatForm">
+                <input
+                  class="chat-input"
+                  id="chatInput"
+                  type="text"
+                  placeholder="Ask something like: What is my attendance status?"
+                />
+                <button class="chat-send" type="submit">Send</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="chat-inspector">
+            <h3>SDK Chat Inspector</h3>
+            <p style="margin: 8px 0 14px; color: var(--muted);">
+              This panel explains how the SDK path would handle the latest question.
+            </p>
+            <div class="inspector-grid">
+              <div class="inspector-item">
+                <label>Latest Utterance</label>
+                <div id="chatUtterance">What is the company policy on WFH?</div>
+              </div>
+              <div class="inspector-item">
+                <label>Likely Intent</label>
+                <div id="chatIntent">retrieve WFH policy</div>
+              </div>
+              <div class="inspector-item">
+                <label>SDK Tool Choice</label>
+                <div id="chatTool">get_policy</div>
+              </div>
+              <div class="inspector-item">
+                <label>Why SDK Helps</label>
+                <div id="chatWhy">
+                  The SDK lets the model infer the intent from the utterance and choose the right tool without manual
+                  keyword-routing code.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const examples = [
+        {
+          question: "Who is my manager?",
+          manualIntent: "Keyword 'manager' matches employee profile lookup.",
+          manualTool: "get_employee_profile selected by code rules.",
+          manualWork: "Your code parses the utterance, infers intent, picks the tool, and formats the answer.",
+          manualAnswer: "Aarav Sharma works as a Senior Product Analyst in Digital Platforms. Their manager is Neha Iyer and their work location is Bengaluru.",
+          sdkIntent: "The model interprets the utterance and infers that profile data is needed.",
+          sdkTool: "The SDK session lets the model choose get_employee_profile automatically.",
+          sdkWork: "You define the tool once and let the SDK manage the orchestration loop.",
+          sdkAnswer: "The assistant can answer with the same underlying HR data, but without manual keyword-routing logic.",
+          callout: "The business answer is the same. The difference is that Copilot SDK removes your custom intent-to-tool plumbing.",
+        },
+        {
+          question: "What is the company policy on WFH?",
+          manualIntent: "Keyword 'wfh' or 'work from home' maps to the WFH policy.",
+          manualTool: "get_policy with policyKey='wfh' is hardcoded in the planner.",
+          manualWork: "Every wording variation needs explicit keyword coverage in the app.",
+          manualAnswer: "Work From Home Policy: Employees may work from home up to 3 days per week with manager approval. Team anchor days are Tuesday and Thursday. Employees must be reachable during core hours from 10 AM to 4 PM.",
+          sdkIntent: "The model understands the utterance semantically rather than only through explicit keyword rules.",
+          sdkTool: "The model calls get_policy when it decides policy context is required.",
+          sdkWork: "You focus on the tool contract, not on every user phrasing.",
+          sdkAnswer: "The SDK version handles the orchestration while keeping the same policy data source.",
+          callout: "Copilot SDK improves utterance understanding because the model can infer the right intent from more natural phrasing variations.",
+        },
+        {
+          question: "How many leave days do I have and when will I get my payslip?",
+          manualIntent: "Your code must detect two intents: leave balance and payroll.",
+          manualTool: "get_leave_balance plus get_payroll_info must both be manually selected.",
+          manualWork: "Multi-intent routing logic becomes harder to maintain as workflows grow.",
+          manualAnswer: "The manual version can answer, but only after you explicitly support both workflows and combine results in code.",
+          sdkIntent: "The model can infer that this is a multi-part HR request.",
+          sdkTool: "The SDK can orchestrate multiple HR tool calls in one turn.",
+          sdkWork: "You still define the tools, but the SDK session manages the multi-step tool flow.",
+          sdkAnswer: "The SDK version scales better because multiple tools can be selected naturally from one employee utterance.",
+          callout: "This is where the SDK advantage becomes most visible to the audience: one utterance, multiple tools, less custom code.",
+        },
+      ];
+
+      const chatbotExamples = [
+        {
+          prompt: "How many leave days do I have?",
+          intent: "retrieve leave balance",
+          tool: "get_leave_balance",
+          answer: "You currently have 12 vacation days, 5 sick days, and 3 casual leave days remaining.",
+          why: "The SDK lets the model identify a leave-balance request from the utterance and call the leave tool directly.",
+        },
+        {
+          prompt: "What is the company policy on WFH?",
+          intent: "retrieve WFH policy",
+          tool: "get_policy",
+          answer:
+            "The Work From Home policy allows employees to work from home up to 3 days per week with manager approval. Team anchor days are Tuesday and Thursday, and employees must be reachable during core hours from 10 AM to 4 PM.",
+          why: "The model can infer policy intent from natural wording and choose the HR policy tool automatically.",
+        },
+        {
+          prompt: "Who is my manager?",
+          intent: "retrieve employee profile",
+          tool: "get_employee_profile",
+          answer: "Your manager is Neha Iyer.",
+          why: "The SDK path reduces custom routing logic because the model picks the employee profile tool on its own.",
+        },
+        {
+          prompt: "What benefits do I have?",
+          intent: "list employee benefits",
+          tool: "list_benefits",
+          answer:
+            "You have comprehensive medical insurance, an annual wellness allowance of INR 25,000, a learning budget of INR 40,000 per year, and access to mental wellness support.",
+          why: "The tool contract is defined once, and the assistant uses it whenever benefits information is requested.",
+        },
+        {
+          prompt: "When will I get my payslip?",
+          intent: "retrieve payroll information",
+          tool: "get_payroll_info",
+          answer: "Your next payslip date is April 30, 2026.",
+          why: "The SDK lets the model map payroll questions to the payroll tool without explicit keyword trees in your code.",
+        },
+        {
+          prompt: "What is my attendance status?",
+          intent: "retrieve attendance summary",
+          tool: "get_attendance_summary",
+          answer: "Your attendance summary is 58 present days, 19 work-from-home days, 39 office days, and 1 pending regularization request.",
+          why: "The assistant can call the attendance tool based on the user’s utterance and return a cleaner natural-language answer.",
+        },
+        {
+          prompt: "How many leave days do I have and when will I get my payslip?",
+          intent: "multi-intent HR request",
+          tool: "get_leave_balance + get_payroll_info",
+          answer:
+            "You currently have 12 vacation days, 5 sick days, and 3 casual leave days remaining. Your next payslip date is April 30, 2026.",
+          why: "This is where SDK orchestration helps most: one utterance can trigger multiple HR tools in one coordinated flow.",
+        },
+      ];
+
+      const hrKnowledge = {
+        employeeName: "Your name is Aarav Sharma.",
+        employeeTitle: "Your title is Senior Product Analyst.",
+        employeeDepartment: "Your department is Digital Platforms.",
+        employeeLocation: "Your work location is Bengaluru.",
+        leaveBalance:
+          "You currently have 12 vacation days, 5 sick days, and 3 casual leave days remaining.",
+        leavePolicy:
+          "The Leave Policy says annual leave is split into vacation, sick, and casual leave, and requests should be submitted in the HR portal at least 2 working days in advance when possible.",
+        wfhPolicy:
+          "The Work From Home policy allows employees to work from home up to 3 days per week with manager approval. Team anchor days are Tuesday and Thursday, and employees must be reachable during core hours from 10 AM to 4 PM.",
+        manager:
+          "Your manager is Neha Iyer.",
+        benefits:
+          "You have comprehensive medical insurance, an annual wellness allowance of INR 25,000, a learning budget of INR 40,000 per year, and access to mental wellness support.",
+        holidays:
+          "Upcoming company holidays are May 1 - Labour Day, August 15 - Independence Day, October 2 - Gandhi Jayanti, and December 25 - Christmas Day.",
+        expenses:
+          "To submit expenses, you need to file travel and work-related expenses within 30 days, attach receipts, and get manager approval before finance processes reimbursement.",
+        payroll:
+          "Your next payslip date is April 30, 2026. Your monthly gross pay is INR 145,000 and your monthly net pay is INR 112,400.",
+        attendance:
+          "Your attendance summary is 58 present days, 19 work-from-home days, 39 office days, and 1 pending regularization request.",
+        promotion:
+          "The Promotion Policy says reviews happen during the annual performance cycle and recommendations are based on business impact, role readiness, and manager calibration.",
+      };
+
+      const ids = {
+        manualUtterance: document.getElementById("manualUtterance"),
+        manualIntent: document.getElementById("manualIntent"),
+        manualTool: document.getElementById("manualTool"),
+        manualWork: document.getElementById("manualWork"),
+        manualAnswer: document.getElementById("manualAnswer"),
+        sdkUtterance: document.getElementById("sdkUtterance"),
+        sdkIntent: document.getElementById("sdkIntent"),
+        sdkTool: document.getElementById("sdkTool"),
+        sdkWork: document.getElementById("sdkWork"),
+        sdkAnswer: document.getElementById("sdkAnswer"),
+        callout: document.getElementById("callout"),
+      };
+
+      const chatLog = document.getElementById("chatLog");
+      const chatForm = document.getElementById("chatForm");
+      const chatInput = document.getElementById("chatInput");
+      const promptRow = document.getElementById("promptRow");
+
+      const chatInspector = {
+        utterance: document.getElementById("chatUtterance"),
+        intent: document.getElementById("chatIntent"),
+        tool: document.getElementById("chatTool"),
+        why: document.getElementById("chatWhy"),
+      };
+
+      function renderExample(example) {
+        ids.manualUtterance.textContent = example.question;
+        ids.manualIntent.textContent = example.manualIntent;
+        ids.manualTool.textContent = example.manualTool;
+        ids.manualWork.textContent = example.manualWork;
+        ids.manualAnswer.textContent = example.manualAnswer;
+
+        ids.sdkUtterance.textContent = example.question;
+        ids.sdkIntent.textContent = example.sdkIntent;
+        ids.sdkTool.textContent = example.sdkTool;
+        ids.sdkWork.textContent = example.sdkWork;
+        ids.sdkAnswer.textContent = example.sdkAnswer;
+        ids.callout.textContent = example.callout;
+      }
+
+      function appendBubble(role, title, text) {
+        const bubble = document.createElement("div");
+        bubble.className = `bubble ${role}`;
+        bubble.innerHTML = title ? `<small>${title}</small>${text}` : text;
+        chatLog.appendChild(bubble);
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function resolveChatExample(question) {
+        const normalized = question.toLowerCase();
+
+        const direct = chatbotExamples.find((example) => example.prompt.toLowerCase() === normalized);
+        if (direct) {
+          return direct;
+        }
+
+        const toolCalls = [];
+        const answers = [];
+        const intents = [];
+
+        const addTool = (tool, intent, answer) => {
+          if (!toolCalls.includes(tool)) {
+            toolCalls.push(tool);
+            intents.push(intent);
+            answers.push(answer);
+          }
+        };
+
+        const profileAnswers = [];
+        const wantsProfile =
+          normalized.includes("manager") ||
+          normalized.includes("reporting manager") ||
+          normalized.includes("department") ||
+          normalized.includes("team") ||
+          normalized.includes("title") ||
+          normalized.includes("role") ||
+          normalized.includes("designation") ||
+          normalized.includes("location") ||
+          normalized.includes("where am i based") ||
+          normalized.includes("where do i work") ||
+          normalized.includes("my profile") ||
+          normalized.includes("employee profile") ||
+          normalized.includes("who am i");
+
+        if (wantsProfile) {
+          if (normalized.includes("manager") || normalized.includes("reporting manager")) {
+            profileAnswers.push(hrKnowledge.manager);
+          }
+          if (normalized.includes("department") || normalized.includes("team")) {
+            profileAnswers.push(hrKnowledge.employeeDepartment);
+          }
+          if (normalized.includes("title") || normalized.includes("role") || normalized.includes("designation")) {
+            profileAnswers.push(hrKnowledge.employeeTitle);
+          }
+          if (
+            normalized.includes("location") ||
+            normalized.includes("where am i based") ||
+            normalized.includes("where do i work")
+          ) {
+            profileAnswers.push(hrKnowledge.employeeLocation);
+          }
+          if (normalized.includes("name") || normalized.includes("who am i")) {
+            profileAnswers.push(hrKnowledge.employeeName);
+          }
+
+          if (profileAnswers.length === 0) {
+            profileAnswers.push(
+              "Your profile shows that you are Aarav Sharma, a Senior Product Analyst in Digital Platforms, reporting to Neha Iyer from Bengaluru.",
+            );
+          }
+
+          addTool("get_employee_profile", "retrieve employee profile", profileAnswers.join(" "));
+        }
+
+        if (normalized.includes("leave policy") || (normalized.includes("policy") && normalized.includes("leave"))) {
+          addTool("get_policy", "retrieve leave policy", hrKnowledge.leavePolicy);
+        } else if (normalized.includes("leave") || normalized.includes("vacation") || normalized.includes("pto")) {
+          addTool("get_leave_balance", "retrieve leave balance", hrKnowledge.leaveBalance);
+        }
+
+        if (normalized.includes("wfh") || normalized.includes("work from home") || normalized.includes("remote")) {
+          addTool("get_policy", "retrieve WFH policy", hrKnowledge.wfhPolicy);
+        }
+
+        if (normalized.includes("benefit") || normalized.includes("insurance") || normalized.includes("wellness")) {
+          addTool("list_benefits", "list employee benefits", hrKnowledge.benefits);
+        }
+
+        if (normalized.includes("holiday")) {
+          addTool("list_holidays", "list upcoming holidays", hrKnowledge.holidays);
+        }
+
+        if (normalized.includes("expense") || normalized.includes("reimburse")) {
+          addTool("get_policy", "retrieve expense policy", hrKnowledge.expenses);
+        }
+
+        if (normalized.includes("payslip") || normalized.includes("payroll") || normalized.includes("salary")) {
+          addTool("get_payroll_info", "retrieve payroll information", hrKnowledge.payroll);
+        }
+
+        if (normalized.includes("attendance") || normalized.includes("present") || normalized.includes("punch")) {
+          addTool("get_attendance_summary", "retrieve attendance summary", hrKnowledge.attendance);
+        }
+
+        if (normalized.includes("promotion") || normalized.includes("career growth") || normalized.includes("promoted")) {
+          addTool("get_policy", "retrieve promotion policy", hrKnowledge.promotion);
+        }
+
+        if (toolCalls.length === 0) {
+          return {
+            prompt: question,
+            intent: "general HR question outside the current showcase rules",
+            tool: "no mapped tool in static showcase",
+            answer:
+              "This static showcase could not map that question to one of its current HR flows. Try leave, WFH, manager, benefits, holidays, expenses, payroll, attendance, or promotion.",
+            why:
+              "The real SDK demo is more flexible because the model can infer intent from broader phrasing, while this browser showcase is still a simplified front-end simulation.",
+          };
+        }
+
+        return {
+          prompt: question,
+          intent: intents.length === 1 ? intents[0] : `multi-intent HR request: ${intents.join(" + ")}`,
+          tool: toolCalls.join(" + "),
+          answer: answers.join(" "),
+          why:
+            toolCalls.length === 1
+              ? "The SDK helps by inferring the intent from the utterance and choosing the right HR tool without hand-written keyword trees in your production orchestration layer."
+              : "The SDK helps most on multi-part requests because one utterance can lead to multiple coordinated HR tool calls in a single flow.",
+        };
+      }
+
+      function updateChatInspector(example, question) {
+        chatInspector.utterance.textContent = question;
+        chatInspector.intent.textContent = example.intent;
+        chatInspector.tool.textContent = example.tool;
+        chatInspector.why.textContent = example.why;
+      }
+
+      function submitChat(question) {
+        const cleanQuestion = question.trim();
+
+        if (!cleanQuestion) {
+          return;
+        }
+
+        const example = resolveChatExample(cleanQuestion);
+        appendBubble("user", "Employee", cleanQuestion);
+        appendBubble("bot", "SDK Assistant", example.answer);
+        updateChatInspector(example, cleanQuestion);
+      }
+
+      const row = document.getElementById("questionRow");
+      examples.forEach((example) => {
+        const button = document.createElement("button");
+        button.className = "question-chip";
+        button.textContent = example.question;
+        button.addEventListener("click", () => renderExample(example));
+        row.appendChild(button);
+      });
+
+      chatbotExamples.slice(0, 6).forEach((example) => {
+        const button = document.createElement("button");
+        button.className = "prompt-chip";
+        button.textContent = example.prompt;
+        button.addEventListener("click", () => submitChat(example.prompt));
+        promptRow.appendChild(button);
+      });
+
+      chatForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        submitChat(chatInput.value);
+        chatInput.value = "";
+        chatInput.focus();
+      });
+
+      renderExample(examples[0]);
+      appendBubble(
+        "bot",
+        "SDK Assistant",
+        "Ask an HR question to simulate how the SDK version feels in conversation. Try WFH policy, leave balance, payroll, or attendance.",
+      );
+    </script>
+  </body>
+</html>

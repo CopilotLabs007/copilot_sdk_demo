@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HR / Employee Copilot</title>
+    <style>
+      :root {
+        --bg: #f3efe5;
+        --panel: rgba(255, 250, 242, 0.88);
+        --panel-strong: #fff8ef;
+        --ink: #1c1a17;
+        --muted: #60584d;
+        --line: rgba(65, 52, 34, 0.15);
+        --accent: #a33f12;
+        --accent-soft: #f6d9c8;
+        --accent-2: #264653;
+        --success: #2f6f49;
+        --shadow: 0 18px 40px rgba(67, 49, 19, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Avenir Next", "Trebuchet MS", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(163, 63, 18, 0.18), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(38, 70, 83, 0.18), transparent 34%),
+          linear-gradient(180deg, #f8f2e7 0%, var(--bg) 100%);
+      }
+
+      .shell {
+        width: min(1200px, calc(100% - 32px));
+        margin: 24px auto;
+        display: grid;
+        gap: 18px;
+      }
+
+      .hero,
+      .layout,
+      .panel {
+        background: var(--panel);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        box-shadow: var(--shadow);
+      }
+
+      .hero {
+        padding: 28px;
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 24px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        margin-top: 14px;
+        font-size: clamp(34px, 5vw, 60px);
+        line-height: 0.96;
+        letter-spacing: -0.04em;
+      }
+
+      .hero p {
+        margin-top: 16px;
+        max-width: 60ch;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.5;
+      }
+
+      .signal-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        align-content: start;
+      }
+
+      .signal-card {
+        padding: 16px;
+        border-radius: 18px;
+        background: var(--panel-strong);
+        border: 1px solid var(--line);
+      }
+
+      .signal-card strong {
+        display: block;
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+
+      .signal-card span {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .layout {
+        padding: 18px;
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 18px;
+      }
+
+      .sidebar,
+      .workspace {
+        display: grid;
+        gap: 18px;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .panel h3 {
+        font-size: 16px;
+        margin-bottom: 12px;
+      }
+
+      .subtle {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      .action-list,
+      .chip-list,
+      .tab-list,
+      .fact-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      button {
+        appearance: none;
+        border: none;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .action,
+      .chip,
+      .tab {
+        border-radius: 14px;
+        padding: 12px 14px;
+        transition: transform 120ms ease, background-color 120ms ease, color 120ms ease;
+      }
+
+      .action {
+        width: 100%;
+        text-align: left;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .action:hover,
+      .chip:hover,
+      .tab:hover {
+        transform: translateY(-1px);
+      }
+
+      .action small,
+      .chip small {
+        display: block;
+        margin-top: 6px;
+        color: var(--muted);
+      }
+
+      .chip {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .tab-list {
+        padding-bottom: 6px;
+      }
+
+      .tab {
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--muted);
+      }
+
+      .tab.active {
+        background: var(--accent-2);
+        border-color: var(--accent-2);
+        color: #f9f5ef;
+      }
+
+      .tab-panel {
+        display: none;
+      }
+
+      .tab-panel.active {
+        display: block;
+      }
+
+      .answer-box {
+        display: grid;
+        gap: 12px;
+      }
+
+      .answer-item {
+        padding: 14px;
+        border-radius: 18px;
+        background: var(--panel-strong);
+        border: 1px solid var(--line);
+      }
+
+      .answer-item label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .fact-list .fact {
+        min-width: 180px;
+        padding: 14px;
+        border-radius: 16px;
+        background: #fff;
+        border: 1px solid var(--line);
+      }
+
+      .fact strong {
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      .policy-card,
+      .list-card {
+        padding: 18px;
+        border-radius: 18px;
+        background: #fff;
+        border: 1px solid var(--line);
+        margin-top: 12px;
+      }
+
+      .policy-card p,
+      .list-card li {
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .list-card ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      .legend {
+        display: grid;
+        gap: 10px;
+      }
+
+      .legend-row {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 12px;
+        align-items: start;
+      }
+
+      .legend-tag {
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        text-align: center;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      .note {
+        color: var(--success);
+        font-size: 14px;
+      }
+
+      code {
+        padding: 2px 6px;
+        border-radius: 8px;
+        background: rgba(38, 70, 83, 0.08);
+      }
+
+      @media (max-width: 900px) {
+        .hero,
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <section class="hero">
+        <div>
+          <span class="eyebrow">Manual HR Copilot</span>
+          <h1>Utterance to Intent to Action</h1>
+          <p>
+            A browser-ready demo of the HR / Employee Copilot using mock company data. Click tabs to explore HR data,
+            then use the action buttons to see how an employee utterance becomes an inferred intent, selected tool,
+            and final answer.
+          </p>
+        </div>
+        <div class="signal-grid">
+          <div class="signal-card">
+            <strong>9</strong>
+            <span>Sample HR utterances</span>
+          </div>
+          <div class="signal-card">
+            <strong>6</strong>
+            <span>Policy and workflow areas</span>
+          </div>
+          <div class="signal-card">
+            <strong>5</strong>
+            <span>Manual tools</span>
+          </div>
+          <div class="signal-card">
+            <strong>100%</strong>
+            <span>Mock-data safe for demo use</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="layout">
+        <aside class="sidebar">
+          <div class="panel">
+            <h3>Quick Actions</h3>
+            <p class="subtle">Each button simulates an employee utterance and shows the manual orchestration path.</p>
+            <div class="action-list" id="quickActions"></div>
+          </div>
+
+          <div class="panel">
+            <h3>Flow Legend</h3>
+            <div class="legend">
+              <div class="legend-row">
+                <span class="legend-tag">Utterance</span>
+                <span class="subtle">What the employee actually says.</span>
+              </div>
+              <div class="legend-row">
+                <span class="legend-tag">Intent</span>
+                <span class="subtle">What the app thinks the employee means.</span>
+              </div>
+              <div class="legend-row">
+                <span class="legend-tag">Tool</span>
+                <span class="subtle">Which workflow the app selects to answer the request.</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <main class="workspace">
+          <div class="panel">
+            <div class="tab-list" id="tabs">
+              <button class="tab active" data-tab="overview">Overview</button>
+              <button class="tab" data-tab="employee">Employee</button>
+              <button class="tab" data-tab="policies">Policies</button>
+              <button class="tab" data-tab="benefits">Benefits</button>
+              <button class="tab" data-tab="holidays">Holidays</button>
+            </div>
+
+            <div class="tab-panel active" data-panel="overview">
+              <h2>How This UI Maps to the CLI Demo</h2>
+              <p class="subtle">
+                The CLI app in <code>without-sdk.ts</code> manually interprets employee questions. This dashboard surfaces the
+                same mock data visually and makes the flow easier to explain during a presentation.
+              </p>
+              <div class="chip-list" style="margin-top: 14px">
+                <button class="chip" data-question="How many leave days do I have?">Leave balance</button>
+                <button class="chip" data-question="What is the company policy on WFH?">WFH policy</button>
+                <button class="chip" data-question="Who is my manager?">Manager info</button>
+                <button class="chip" data-question="When will I get my payslip?">Payroll</button>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="employee">
+              <h2>Employee Snapshot</h2>
+              <div class="fact-list" id="employeeFacts"></div>
+            </div>
+
+            <div class="tab-panel" data-panel="policies">
+              <h2>Policies</h2>
+              <div id="policyCards"></div>
+            </div>
+
+            <div class="tab-panel" data-panel="benefits">
+              <h2>Benefits</h2>
+              <div class="list-card">
+                <ul id="benefitList"></ul>
+              </div>
+            </div>
+
+            <div class="tab-panel" data-panel="holidays">
+              <h2>Upcoming Holidays</h2>
+              <div class="list-card">
+                <ul id="holidayList"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Response Inspector</h3>
+            <p class="subtle">Click any action button or sample chip to populate the utterance, inferred intent, tool, and answer.</p>
+            <div class="answer-box" style="margin-top: 14px">
+              <div class="answer-item">
+                <label>Utterance</label>
+                <div id="utteranceText">What is the company policy on WFH?</div>
+              </div>
+              <div class="answer-item">
+                <label>Intent</label>
+                <div id="intentText">retrieve WFH policy</div>
+              </div>
+              <div class="answer-item">
+                <label>Tool</label>
+                <div id="toolText">get_policy</div>
+              </div>
+              <div class="answer-item">
+                <label>Answer</label>
+                <div id="answerText"></div>
+              </div>
+            </div>
+            <p class="note" style="margin-top: 14px">This page uses only mock HR data and deterministic UI logic.</p>
+          </div>
+        </main>
+      </section>
+    </div>
+
+    <script>
+      const data = {
+        employee: {
+          id: "E1024",
+          name: "Aarav Sharma",
+          title: "Senior Product Analyst",
+          department: "Digital Platforms",
+          manager: "Neha Iyer",
+          location: "Bengaluru",
+          leaveBalance: {
+            vacationDays: 12,
+            sickDaysRemaining: 5,
+            casualDaysRemaining: 3,
+          },
+          attendance: {
+            presentDays: 58,
+            wfhDays: 19,
+            officeDays: 39,
+            attendanceRegularizedPending: 1,
+          },
+          payroll: {
+            monthlyGross: "INR 145,000",
+            monthlyNet: "INR 112,400",
+            nextPayslipDate: "April 30, 2026",
+          },
+        },
+        policies: {
+          wfh: {
+            title: "Work From Home Policy",
+            summary:
+              "Employees may work from home up to 3 days per week with manager approval. Team anchor days are Tuesday and Thursday. Employees must be reachable during core hours from 10 AM to 4 PM.",
+          },
+          leave: {
+            title: "Leave Policy",
+            summary:
+              "Annual leave is split into vacation, sick, and casual leave. Leave requests should be submitted in the HR portal at least 2 working days in advance when possible.",
+          },
+          expenses: {
+            title: "Expense Reimbursement Policy",
+            summary:
+              "Travel and work-related expenses must be submitted within 30 days with receipts attached. Manager approval is required before finance reimbursement is processed.",
+          },
+          attendance: {
+            title: "Attendance Policy",
+            summary:
+              "Employees are expected to mark attendance daily in the HR portal. Missed punches can be regularized within 2 working days with manager approval.",
+          },
+          promotion: {
+            title: "Promotion Policy",
+            summary:
+              "Promotion reviews happen during the annual performance cycle. Recommendations are based on business impact, role readiness, and manager calibration.",
+          },
+          payroll: {
+            title: "Payroll Policy",
+            summary:
+              "Monthly payroll is processed at month end. Payslips are published in the employee portal on the last working day of each month.",
+          },
+        },
+        benefits: [
+          "Comprehensive medical insurance for employee and dependents",
+          "Annual wellness allowance of INR 25,000",
+          "Learning budget of INR 40,000 per year",
+          "Employee assistance and mental wellness support",
+        ],
+        holidays: [
+          "May 1 - Labour Day",
+          "August 15 - Independence Day",
+          "October 2 - Gandhi Jayanti",
+          "December 25 - Christmas Day",
+        ],
+        actions: [
+          {
+            question: "How many leave days do I have?",
+            intent: "retrieve leave balance",
+            tool: "get_leave_balance",
+            answer: "Aarav Sharma has 12 vacation days, 5 sick days, and 3 casual leave days remaining.",
+          },
+          {
+            question: "What is the company policy on WFH?",
+            intent: "retrieve WFH policy",
+            tool: "get_policy",
+            answer:
+              "Work From Home Policy: Employees may work from home up to 3 days per week with manager approval. Team anchor days are Tuesday and Thursday. Employees must be reachable during core hours from 10 AM to 4 PM.",
+          },
+          {
+            question: "Who is my manager?",
+            intent: "retrieve employee profile",
+            tool: "get_employee_profile",
+            answer:
+              "Aarav Sharma works as a Senior Product Analyst in Digital Platforms. Their manager is Neha Iyer and their work location is Bengaluru.",
+          },
+          {
+            question: "What benefits do I have?",
+            intent: "list employee benefits",
+            tool: "list_benefits",
+            answer:
+              "Current benefits include: Comprehensive medical insurance for employee and dependents; Annual wellness allowance of INR 25,000; Learning budget of INR 40,000 per year; Employee assistance and mental wellness support.",
+          },
+          {
+            question: "What holidays are coming up?",
+            intent: "list upcoming holidays",
+            tool: "list_holidays",
+            answer:
+              "Upcoming company holidays are: May 1 - Labour Day; August 15 - Independence Day; October 2 - Gandhi Jayanti; December 25 - Christmas Day.",
+          },
+          {
+            question: "How do I submit expenses?",
+            intent: "retrieve expense policy",
+            tool: "get_policy",
+            answer:
+              "Expense Reimbursement Policy: Travel and work-related expenses must be submitted within 30 days with receipts attached. Manager approval is required before finance reimbursement is processed.",
+          },
+          {
+            question: "When will I get my payslip?",
+            intent: "retrieve payroll information",
+            tool: "get_payroll_info",
+            answer:
+              "Aarav Sharma's monthly gross pay is INR 145,000, monthly net pay is INR 112,400, and the next payslip date is April 30, 2026.",
+          },
+          {
+            question: "What is my attendance status?",
+            intent: "retrieve attendance summary",
+            tool: "get_attendance_summary",
+            answer:
+              "Aarav Sharma has 58 present days this cycle, 39 office days, 19 work-from-home days, and 1 attendance regularization request pending.",
+          },
+          {
+            question: "What is the promotion policy?",
+            intent: "retrieve promotion policy",
+            tool: "get_policy",
+            answer:
+              "Promotion Policy: Promotion reviews happen during the annual performance cycle. Recommendations are based on business impact, role readiness, and manager calibration.",
+          },
+        ],
+      };
+
+      const quickActions = document.getElementById("quickActions");
+      const employeeFacts = document.getElementById("employeeFacts");
+      const policyCards = document.getElementById("policyCards");
+      const benefitList = document.getElementById("benefitList");
+      const holidayList = document.getElementById("holidayList");
+
+      function renderAction(action) {
+        const button = document.createElement("button");
+        button.className = "action";
+        button.innerHTML = `<strong>${action.question}</strong><small>${action.intent} -> ${action.tool}</small>`;
+        button.addEventListener("click", () => showResponse(action));
+        quickActions.appendChild(button);
+      }
+
+      function addFact(label, value) {
+        const item = document.createElement("div");
+        item.className = "fact";
+        item.innerHTML = `<strong>${label}</strong><span>${value}</span>`;
+        employeeFacts.appendChild(item);
+      }
+
+      function showResponse(action) {
+        document.getElementById("utteranceText").textContent = action.question;
+        document.getElementById("intentText").textContent = action.intent;
+        document.getElementById("toolText").textContent = action.tool;
+        document.getElementById("answerText").textContent = action.answer;
+      }
+
+      function initTabs() {
+        const tabs = document.querySelectorAll(".tab");
+        const panels = document.querySelectorAll(".tab-panel");
+
+        tabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            tabs.forEach((node) => node.classList.remove("active"));
+            panels.forEach((node) => node.classList.remove("active"));
+            tab.classList.add("active");
+            document.querySelector(`[data-panel="${tab.dataset.tab}"]`).classList.add("active");
+          });
+        });
+      }
+
+      function initChips() {
+        document.querySelectorAll(".chip").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const action = data.actions.find((item) => item.question === chip.dataset.question);
+            if (action) {
+              showResponse(action);
+            }
+          });
+        });
+      }
+
+      data.actions.forEach(renderAction);
+
+      addFact("Employee", `${data.employee.name} (${data.employee.id})`);
+      addFact("Role", `${data.employee.title}, ${data.employee.department}`);
+      addFact("Manager", data.employee.manager);
+      addFact("Location", data.employee.location);
+      addFact(
+        "Leave Balance",
+        `${data.employee.leaveBalance.vacationDays} vacation / ${data.employee.leaveBalance.sickDaysRemaining} sick / ${data.employee.leaveBalance.casualDaysRemaining} casual`,
+      );
+      addFact(
+        "Attendance",
+        `${data.employee.attendance.presentDays} present, ${data.employee.attendance.wfhDays} WFH, ${data.employee.attendance.officeDays} office`,
+      );
+      addFact(
+        "Payroll",
+        `${data.employee.payroll.monthlyNet} net, payslip on ${data.employee.payroll.nextPayslipDate}`,
+      );
+
+      Object.values(data.policies).forEach((policy) => {
+        const card = document.createElement("div");
+        card.className = "policy-card";
+        card.innerHTML = `<h3>${policy.title}</h3><p>${policy.summary}</p>`;
+        policyCards.appendChild(card);
+      });
+
+      data.benefits.forEach((benefit) => {
+        const item = document.createElement("li");
+        item.textContent = benefit;
+        benefitList.appendChild(item);
+      });
+
+      data.holidays.forEach((holiday) => {
+        const item = document.createElement("li");
+        item.textContent = holiday;
+        holidayList.appendChild(item);
+      });
+
+      initTabs();
+      initChips();
+      showResponse(data.actions[1]);
+    </script>
+  </body>
+</html>

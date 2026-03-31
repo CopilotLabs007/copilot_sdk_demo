@@ -1,0 +1,17 @@
+{
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsx without-sdk.ts",
+    "start:manual": "tsx without-sdk.ts",
+    "demo": "tsx without-sdk.ts --demo",
+    "start:sdk": "tsx With_SDK/with-sdk.ts",
+    "demo:sdk": "tsx With_SDK/with-sdk.ts --demo"
+  },
+  "dependencies": {
+    "@github/copilot-sdk": "^0.2.0",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2"
+  }
+}
